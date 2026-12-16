@@ -517,6 +517,7 @@ Oltre a `backup-db.sh` (dump manuale, prima di un deploy rischioso), c'è un sec
 
 - Scrive in `weekly-backup-db/` (non `backups/`), compresso (`.sql.gz`, non `.sql`).
 - Usa `docker-compose.prod.yml` di default (`backup-db.sh`/`restore-db.sh` invece di default userebbero `docker-compose.yml`, lo stack dev — funziona comunque in produzione per via di come Docker Compose risolve i container per nome-servizio, vedi l'avviso nella sezione 11, ma qui è esplicito).
+- **Controlla ogni tanto che giri davvero**: `tail weekly-backup-db/cron.log` deve finire con `Done`. Fra il 20 settembre e il 16 dicembre 2026 è rimasto fermo in silenzio, perché lo script eseguiva `.env` come codice shell e un valore con uno spazio lo interrompeva; ora legge solo le due variabili che gli servono (`scripts/lib-env.sh`).
 - **Fa da solo la pulizia**: tiene solo le ultime `KEEP_WEEKS` copie (default 12 settimane) ed elimina le più vecchie automaticamente, così la cartella non cresce all'infinito.
 - Anche questi file restano **solo sul server** (esclusi da git, vedi `.gitignore`) — scaricali periodicamente altrove come per `backups/`.
 

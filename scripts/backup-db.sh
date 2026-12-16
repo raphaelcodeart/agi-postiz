@@ -12,15 +12,10 @@ cd "$(dirname "$0")/.."
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.yml}"
 DB_SERVICE="${DB_SERVICE:-db}"
 
-if [ -f .env ]; then
-  set -a
-  # shellcheck disable=SC1091
-  source .env
-  set +a
-fi
-
-POSTGRES_USER="${POSTGRES_USER:-postgres}"
-POSTGRES_DB="${POSTGRES_DB:-agi_post}"
+# shellcheck source=scripts/lib-env.sh
+source scripts/lib-env.sh
+POSTGRES_USER="$(env_value POSTGRES_USER postgres)"
+POSTGRES_DB="$(env_value POSTGRES_DB agi_post)"
 
 mkdir -p backups
 TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
