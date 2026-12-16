@@ -124,7 +124,7 @@ def _requirement_user(row: channel_req.UserBelowRequirement) -> ChannelRequireme
         email=row.user.email,
         company_name=row.user.company_name,
         status=row.user.status,
-        has_portal_access=row.user.password_hash is not None,
+        has_portal_access=bool(row.user.password_hash or row.user.mamify_id),
         connected_channels_count=row.connected_count,
         connected_channels=[
             ChannelRequirementChannel(platform=platform, name=name)

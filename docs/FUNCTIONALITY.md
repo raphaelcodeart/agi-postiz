@@ -52,6 +52,7 @@ Per i dettagli di deploy/infrastruttura vedi [DEPLOYMENT.md](./DEPLOYMENT.md); p
 
 ## 2. Autenticazione amministratori
 
+- La pagina di accesso è `/admin` (dal 2026-12-16; `/login` ora porta all'accesso dei promoter, [§4-ter](#accedi-con-mamify-2026-12-16)).
 - `POST /api/v1/auth/login` — email + password, verificata con Argon2 (`SecurityService`), ritorna un JWT HS256 valido `ACCESS_TOKEN_EXPIRE_MINUTES` (default 7 giorni).
 - `GET /api/v1/auth/me` — ritorna l'amministratore autenticato.
 - Ogni altro endpoint richiede il JWT (dependency `get_current_admin`).
@@ -341,6 +342,25 @@ loro metriche e il link al post sul social. C'e' anche l'export Excel (ai due
 livelli) e un bottone "Aggiorna statistiche" che sincronizza **solo** i propri
 post. Dettaglio completo, e il perche' di cosa il promoter puo' e non puo' fare
 rispetto all'amministratore, in [STATISTICS.md ss11](./STATISTICS.md#11-le-statistiche-nel-portale-del-promoter).
+
+### Accedi con Mamify (2026-12-16)
+
+I promoter si registrano e accedono solo con il loro account Mamify: OAuth 2.0
+Authorization Code con PKCE (S256), senza client_secret.
+
+1. `GET /accedi-mamify` (Next) chiede un tentativo al backend (`POST /portal/auth/mamify/start`), salva in un cookie `mamify_attempt` (HttpOnly, Secure, Lax) solo il suo identificativo e manda su Mamify. `state` e `code_verifier` restano in Redis.
+2. `GET /auth/mamify/callback` (Next) passa tutto a `POST /portal/auth/mamify/complete`. Il tentativo si consuma con `GETDEL`, vale 15 minuti e una volta sola; 20 ritorni ogni 5 minuti per indirizzo IP.
+3. Il backend (`app/services/mamify_sso.py`) scambia il codice, legge il profilo e trova o crea l'utente. L'access token di Mamify non viene conservato.
+
+**Abbinamento**, in quest'ordine: `users.mamify_id` uguale al `sub`; email di un amministratore = rifiuto; stessa email = collegamento, solo se Mamify la dà per confermata e l'account non è già di un altro; altrimenti utente nuovo. Account sospesi o cancellati non rientrano. Se l'account collegato non aveva mai confermato l'indirizzo, la sua vecchia password viene cancellata: poteva averla scelta un estraneo.
+
+**Privacy.** Mamify conferma l'indirizzo, non il consenso ai nostri documenti: chi non l'ha dato trova una finestra dedicata (`privacy-gate.tsx`, `POST /portal/privacy/accept`) e poi quella del profilo.
+
+**Vecchio accesso.** Registrazione, accesso e recupero password dei promoter rispondono `403` finché `CLIENT_PASSWORD_LOGIN` non è `true`; la stessa variabile governa le pagine. Non riguarda gli amministratori.
+
+**Log.** Solo passaggio, codice HTTP e nomi dei campi, con `docker logs agi_post_api_prod | grep -i mamify`. Nginx registra il callback senza parametri.
+
+Se la pagina di Mamify dice "Questa applicazione non è autorizzata", manca `https://agipostapp.mamify.ai/` fra le "Web app autorizzate" di Mamify. Test: `tests/api/test_mamify_login.py`.
 
 ### Profilo obbligatorio al primo accesso: città, CAP e gruppi (2026-10-25)
 

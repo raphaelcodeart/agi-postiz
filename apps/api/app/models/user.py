@@ -75,6 +75,13 @@ class User(Base):
     city: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     postal_code: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     profile_completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    # --- Accedi con Mamify (services/mamify_sso.py) ---
+    # Il "sub" di Mamify: identifica la persona anche se cambia email. NULL per
+    # chi non e' ancora entrato da li'.
+    mamify_id: Mapped[Optional[str]] = mapped_column(String(255), unique=True, index=True, nullable=True)
+    mamify_invite_code: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    mamify_email_verified: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
+    phone: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
     notes: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
     # Personal referral/promoter link, pasted verbatim into a campaign's resolved
     # text when Campaign.include_referral_link is on (see campaign_resolver.py).

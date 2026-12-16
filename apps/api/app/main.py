@@ -8,6 +8,8 @@ from app.api.v1 import myagi
 from app.api.v1 import statistics
 from app.api.v1 import public_stats
 from app.api.v1 import portal
+from app.api.v1 import portal_mamify
+from app.api.v1 import partner
 from app.api.v1 import portal_statistics
 from app.api.v1 import portal_proposals
 from app.api.v1 import campaign_proposals
@@ -72,6 +74,11 @@ app.include_router(
 app.include_router(
     portal_proposals.router, prefix=f"{settings.API_V1_STR}/portal", tags=["portal"]
 )
+app.include_router(
+    portal_mamify.router, prefix=f"{settings.API_V1_STR}/portal/auth/mamify", tags=["portal"]
+)
+# Da server a server per le altre nostre applicazioni, con chiave propria.
+app.include_router(partner.router, prefix=f"{settings.API_V1_STR}/partner", tags=["partner"])
 # Webhook in ingresso dal provider: endpoint pubblico, autenticato dalla firma
 # HMAC (vedi app/api/v1/bundle_social_webhooks.py).
 app.include_router(

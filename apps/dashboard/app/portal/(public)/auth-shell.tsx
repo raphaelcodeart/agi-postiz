@@ -8,7 +8,7 @@ import { PortalLegalFooter } from "../_shared/legal";
  * Riprende il sistema grafico della landing pubblica (agipost.mamify.ai) invece
  * di quello della dashboard amministrativa - vedi il blocco .portal-skin in
  * app/globals.css per il perche' e per i token. La pagina di accesso
- * dell'amministratore (/login) resta com'e': quella non la vede mai un promoter.
+ * dell'amministratore (/admin) resta com'e': quella non la vede mai un promoter.
  */
 
 export function PortalAuthShell({
@@ -49,7 +49,9 @@ export function PortalAuthShell({
           {children}
         </div>
 
-        <div className="mt-5 text-center text-[0.9rem] text-[var(--pa-muted)]">{footer}</div>
+        {footer && (
+          <div className="mt-5 text-center text-[0.9rem] text-[var(--pa-muted)]">{footer}</div>
+        )}
 
         <p className="mt-7 text-center text-[0.82rem] text-[var(--pa-muted)]">
           Niente siti web, niente pacchetti: AGI Post fa una cosa sola, e la fa sui social.

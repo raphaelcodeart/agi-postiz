@@ -912,7 +912,11 @@ CREATE TABLE public.users (
     verification_retroactive boolean DEFAULT false NOT NULL,
     city character varying(120),
     postal_code character varying(20),
-    profile_completed_at timestamp with time zone
+    profile_completed_at timestamp with time zone,
+    mamify_id character varying(255),
+    mamify_invite_code character varying(100),
+    mamify_email_verified boolean,
+    phone character varying(40)
 );
 
 
@@ -1675,6 +1679,13 @@ CREATE UNIQUE INDEX ix_user_groups_name ON public.user_groups USING btree (name)
 --
 
 CREATE UNIQUE INDEX ix_users_email ON public.users USING btree (email);
+
+
+--
+-- Name: ix_users_mamify_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ix_users_mamify_id ON public.users USING btree (mamify_id);
 
 
 --

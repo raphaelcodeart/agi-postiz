@@ -210,6 +210,21 @@ class PortalStatsResponse(BaseModel):
 # Authentication
 # --------------------------------------------------------------------------
 
+def require_client_password_login() -> None:
+    """
+    Chiude registrazione, accesso e recupero password dei promoter.
+
+    Si entra solo con "Accedi con Mamify" (api/v1/portal_mamify.py). Il codice
+    vecchio resta dietro CLIENT_PASSWORD_LOGIN; l'accesso degli amministratori
+    (api/v1/auth.py) non passa di qui.
+    """
+    if not settings.CLIENT_PASSWORD_LOGIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Per entrare usa «Accedi con Mamify».",
+        )
+
+
 def get_current_portal_user(
     db: Session = Depends(get_db),
     token: Optional[str] = Depends(portal_oauth2_scheme),
@@ -239,7 +254,9 @@ def get_current_portal_user(
         User.deleted_at.is_(None),
     ).first()
 
-    if not user or not user.password_hash:
+    # Una riga senza nessuno dei due modi di entrare e' stata creata da un
+    # amministratore e mai rivendicata: non puo' avere una sessione.
+    if not user or not (user.password_hash or user.mamify_id):
         raise credentials_exception
 
     if user.status == "suspended":
@@ -314,7 +331,12 @@ def get_verified_portal_user(
     return current_user
 
 
-@router.post("/auth/register", response_model=PortalTokenResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/auth/register",
+    response_model=PortalTokenResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_client_password_login)],
+)
 def register(payload: PortalRegisterRequest, db: Session = Depends(get_db)):
     """
     Self-service registration.
@@ -372,7 +394,11 @@ def register(payload: PortalRegisterRequest, db: Session = Depends(get_db)):
     )
 
 
-@router.post("/auth/login", response_model=PortalTokenResponse)
+@router.post(
+    "/auth/login",
+    response_model=PortalTokenResponse,
+    dependencies=[Depends(require_client_password_login)],
+)
 def login(payload: PortalLoginRequest, db: Session = Depends(get_db)):
     email = payload.email.lower().strip()
     user = db.query(User).filter(
@@ -486,6 +512,25 @@ def save_profile(
     return _me_payload(db, current_user)
 
 
+@router.post("/privacy/accept", response_model=PortalUserResponse)
+def accept_privacy(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_portal_user),
+):
+    """
+    Registra l'accettazione di informativa e termini dalla finestra del portale.
+
+    Serve a chi ha l'indirizzo gia' confermato da Mamify e quindi non riceve
+    l'email il cui link varrebbe anche come consenso.
+    """
+    if current_user.email_verified_at is None:
+        raise HTTPException(status_code=403, detail="email_not_verified")
+    if current_user.privacy_accepted_at is None:
+        current_user.privacy_accepted_at = datetime.now(timezone.utc)
+        db.commit()
+    return _me_payload(db, current_user)
+
+
 @router.post("/auth/verify-email", response_model=PortalTokenResponse)
 def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)):
     """
@@ -563,6 +608,7 @@ def resend_verification(
     "/auth/forgot-password",
     response_model=SimpleMessageResponse,
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(require_client_password_login)],
 )
 def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db)):
     """
@@ -597,7 +643,11 @@ def forgot_password(payload: ForgotPasswordRequest, db: Session = Depends(get_db
     )
 
 
-@router.post("/auth/reset-password", response_model=SimpleMessageResponse)
+@router.post(
+    "/auth/reset-password",
+    response_model=SimpleMessageResponse,
+    dependencies=[Depends(require_client_password_login)],
+)
 def reset_password(payload: ResetPasswordRequest, db: Session = Depends(get_db)):
     """
     Imposta la nuova password a partire dal token ricevuto per email.

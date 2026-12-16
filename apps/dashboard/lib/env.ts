@@ -30,6 +30,27 @@ export const SESSION_COOKIE_NAME = "session_token";
  */
 export const PORTAL_SESSION_COOKIE_NAME = "portal_session_token";
 
+/** Il tentativo di "Accedi con Mamify" in corso: serve solo al callback. */
+export const MAMIFY_ATTEMPT_COOKIE_NAME = "mamify_attempt";
+export const MAMIFY_ATTEMPT_COOKIE_PATH = "/auth/mamify";
+
+/**
+ * L'indirizzo pubblico del portale, lo stesso che il backend usa per costruire
+ * client_id e redirect_uri. Mai ricavato dall'header Host della richiesta.
+ */
+export function getPortalPublicBaseUrl(): string {
+  return process.env.PORTAL_PUBLIC_BASE_URL || "http://localhost:3000";
+}
+
+/**
+ * Il vecchio accesso dei promoter con email e password. Qui decide solo cosa si
+ * vede: il blocco vero e' nell'API (portal.py::require_client_password_login).
+ * Accetta le stesse grafie che il backend legge come vero.
+ */
+export function isClientPasswordLoginEnabled(): boolean {
+  return ["true", "1", "yes", "on"].includes((process.env.CLIENT_PASSWORD_LOGIN ?? "").toLowerCase());
+}
+
 export function isMockApiEnabled(): boolean {
   return process.env.NEXT_PUBLIC_USE_MOCK_API === "true" && process.env.NODE_ENV !== "production";
 }

@@ -109,6 +109,33 @@ class Settings(BaseSettings):
     TERMS_URL: str = "https://mamify.ai/termini"
     COOKIE_POLICY_URL: str = "https://mamify.ai/cookie"
 
+    # --- Accedi con Mamify (services/mamify_sso.py) ---
+    # Unico modo per i promoter di registrarsi e accedere. Non esiste un
+    # client_secret: OAuth Authorization Code con PKCE.
+    MAMIFY_AUTHORIZE_URL: str = "https://www.mamify.app/m/mamify/sso/authorize"
+    MAMIFY_TOKEN_URL: str = "https://www.mamify.app/m/api/plugins/mamify/sso/token"
+    MAMIFY_USERINFO_URL: str = "https://www.mamify.app/m/api/plugins/mamify/sso/userinfo"
+    # Vuoto = PORTAL_PUBLIC_BASE_URL con la barra finale, che e' il valore da
+    # autorizzare su Mamify (Impostazioni > App > Accedi con Mamify).
+    MAMIFY_CLIENT_ID: str = ""
+    MAMIFY_APP_NAME: str = "agipost"
+    # Il vecchio accesso dei promoter con email e password (registrazione,
+    # accesso, recupero). Spento di default; il codice resta per la transizione.
+    # Non riguarda gli amministratori. Lo legge anche la dashboard.
+    CLIENT_PASSWORD_LOGIN: bool = False
+
+    # --- API per le altre nostre applicazioni (api/v1/partner.py) ---
+    # "nome:sha256,nome2:sha256": le impronte, mai le chiavi. Vuoto = API chiusa.
+    PARTNER_API_KEYS: str = ""
+
+    @property
+    def mamify_client_id(self) -> str:
+        return self.MAMIFY_CLIENT_ID or f"{self.PORTAL_PUBLIC_BASE_URL.rstrip('/')}/"
+
+    @property
+    def mamify_redirect_uri(self) -> str:
+        return f"{self.PORTAL_PUBLIC_BASE_URL.rstrip('/')}/auth/mamify/callback"
+
     # --- Requisito canali social per promoter ---
     # Il progetto chiede a ogni promoter almeno questo numero di canali social
     # collegati e utilizzabili (stessa regola di idoneita' delle campagne, vedi

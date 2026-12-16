@@ -10,6 +10,7 @@ import {
 import { BrandMark, portalFont } from "../_shared/brand";
 import { PortalLogoutButton } from "./logout-button";
 import { PortalEmailGate } from "./email-gate";
+import { PortalPrivacyGate } from "./privacy-gate";
 import { PortalProfileGate } from "./profile-gate";
 import { PortalLegalFooter } from "../_shared/legal";
 import { PortalSidebar, PortalTabBar } from "./portal-nav";
@@ -49,7 +50,16 @@ export default async function PortalAppLayout({ children }: { children: React.Re
   // e l'API (get_verified_portal_user) chiude il portale finche' manca una
   // delle due. Subito dopo viene la terza guardia, il profilo del primo
   // accesso: stessa cornice, finestra diversa.
-  const gate = !user.email_verified || !user.privacy_accepted ? "email" : !user.profile_completed ? "profile" : null;
+  //
+  // Con l'indirizzo gia' confermato (chi entra con Mamify) l'email non serve:
+  // il consenso si da' direttamente dalla finestra.
+  const gate = !user.email_verified
+    ? "email"
+    : !user.privacy_accepted
+      ? "privacy"
+      : !user.profile_completed
+        ? "profile"
+        : null;
   if (gate) {
     const groups = gate === "profile" ? ((await portalFetch<PortalGroup[]>("groups")) ?? []) : [];
     return (
@@ -81,6 +91,8 @@ export default async function PortalAppLayout({ children }: { children: React.Re
 
         {gate === "email" ? (
           <PortalEmailGate email={user.email} alreadySent={user.verification_email_sent} />
+        ) : gate === "privacy" ? (
+          <PortalPrivacyGate userName={user.name} />
         ) : (
           <PortalProfileGate
             userName={user.name}

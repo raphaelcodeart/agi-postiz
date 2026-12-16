@@ -19,6 +19,9 @@ from app.models.auth_token import UserAuthToken
 from app.models.user import User
 from app.services import auth_tokens
 
+# Coprono il vecchio accesso con password, che oggi e' spento di default.
+pytestmark = pytest.mark.usefixtures("password_login")
+
 
 def _ttl() -> timedelta:
     return timedelta(hours=1)

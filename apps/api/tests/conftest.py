@@ -158,3 +158,46 @@ def portal_token():
         return {"Authorization": f"Bearer {token}"}
 
     return _token
+
+
+@pytest.fixture()
+def password_login(monkeypatch):
+    """Riaccende il vecchio accesso dei promoter, che di default e' spento."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "CLIENT_PASSWORD_LOGIN", True)
+
+
+class FakeRedis:
+    """I soli comandi usati da ip_throttle e mamify_sso, in memoria."""
+
+    def __init__(self):
+        self.data = {}
+
+    def set(self, key, value, ex=None, nx=False):
+        if not (nx and key in self.data):
+            self.data[key] = value
+
+    def getdel(self, key):
+        return self.data.pop(key, None)
+
+    def pipeline(self):
+        store, results = self, []
+
+        class _Pipe:
+            def set(self, *args, **kwargs):
+                results.append(store.set(*args, **kwargs))
+
+            def incr(self, key):
+                store.data[key] = int(store.data.get(key, 0)) + 1
+                results.append(store.data[key])
+
+            def execute(self):
+                return results
+
+        return _Pipe()
+
+
+@pytest.fixture()
+def fake_redis():
+    return FakeRedis()

@@ -1,115 +1,59 @@
-"use client";
-
-import { Suspense, useState } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2Icon } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Suspense } from "react";
+import { isClientPasswordLoginEnabled } from "@/lib/env";
+import { mamifyErrorMessage } from "@/lib/portal/mamify-errors";
 import { PortalAuthShell } from "../auth-shell";
+import { PasswordLoginForm } from "./password-login-form";
 
-function PortalLoginForm() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  // Arriva da /portal/reset-password: la password e' appena stata cambiata e
-  // questo e' il primo accesso con quella nuova.
-  const justReset = searchParams.get("reset") === "1";
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+// CLIENT_PASSWORD_LOGIN si legge a ogni richiesta, non al momento della build.
+export const dynamic = "force-dynamic";
 
-  async function onSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    setError(null);
-    setPending(true);
-    try {
-      const response = await fetch("/api/portal/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-      if (!response.ok) {
-        const payload = await response.json().catch(() => null);
-        setError(payload?.detail ?? "Accesso non riuscito");
-        return;
-      }
-      router.push(searchParams.get("next") || "/portal");
-      router.refresh();
-    } catch {
-      setError("Servizio non raggiungibile. Riprova fra poco.");
-    } finally {
-      setPending(false);
-    }
-  }
+/**
+ * Accesso dei promoter: un pulsante solo, quello di Mamify, che serve anche a
+ * registrarsi. Il vecchio modulo con email e password compare sotto soltanto
+ * finche' CLIENT_PASSWORD_LOGIN resta acceso per la transizione.
+ */
+export default async function PortalLoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+  const error = mamifyErrorMessage(one(params.errore));
+  const next = one(params.next);
+  const href = next ? `/accedi-mamify?next=${encodeURIComponent(next)}` : "/accedi-mamify";
 
-  return (
-    <form onSubmit={onSubmit} className="grid gap-4">
-      {justReset && !error && (
-        <p className="pa-notice pa-notice--ok">
-          Password aggiornata. Accedi con quella nuova.
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="pa-notice pa-notice--error">
-          {error}
-        </p>
-      )}
-      <div className="grid gap-1.5">
-        <Label htmlFor="email">Email</Label>
-        <Input
-          id="email"
-          type="email"
-          autoComplete="username"
-          required
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </div>
-      <div className="grid gap-1.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <Label htmlFor="password">Password</Label>
-          <Link
-            href="/portal/forgot-password"
-            className="text-[0.82rem] text-[var(--pa-muted)] hover:text-[var(--pa-accent)]"
-          >
-            Hai dimenticato la password?
-          </Link>
-        </div>
-        <Input
-          id="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-      </div>
-      <button type="submit" className="pa-btn mt-1" disabled={pending}>
-        {pending && <Loader2Icon className="size-4 animate-spin" />}
-        Accedi
-      </button>
-    </form>
-  );
-}
-
-export default function PortalLoginPage() {
   return (
     <PortalAuthShell
-      title="Bentornato"
-      subtitle="Accedi al tuo profilo promoter: i tuoi canali, le campagne e i numeri che stanno facendo."
-      footer={
-        <>
-          Non hai ancora un account?{" "}
-          <Link href="/portal/register" className="pa-link">
-            Registrati
-          </Link>
-        </>
-      }
+      title="Entra in AGI Post"
+      subtitle="Usa il tuo account Mamify: stessa email e stessa password."
+      footer={null}
     >
-      <Suspense>
-        <PortalLoginForm />
-      </Suspense>
+      <div className="grid gap-4">
+        {error && (
+          <p role="alert" className="pa-notice pa-notice--error">
+            {error}
+          </p>
+        )}
+        {/* Un <a> e non un <Link>: il prefetch aprirebbe un tentativo di accesso
+            a ogni visualizzazione della pagina. */}
+        <a href={href} className="pa-btn no-underline">
+          Accedi con Mamify
+        </a>
+      </div>
+
+      {isClientPasswordLoginEnabled() && (
+        <details className="mt-6 border-t border-[var(--pa-line)] pt-5">
+          <summary className="cursor-pointer text-center text-[0.88rem] text-[var(--pa-muted)]">
+            Entra con la vecchia password
+          </summary>
+          <div className="mt-5">
+            <Suspense>
+              <PasswordLoginForm />
+            </Suspense>
+          </div>
+        </details>
+      )}
     </PortalAuthShell>
   );
 }
